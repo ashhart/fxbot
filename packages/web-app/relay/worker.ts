@@ -4,7 +4,8 @@
 //
 //   wss://<shell>/signal/listen/<rid>?l=&i=&t=&s=   an fxbot, proving its keys
 //   wss://<shell>/signal/call/<rid>                 a device calling it
-//   wss://<shell>/signal/plate/<rid>?l=&i=&t=&s=     an fxbot claiming a nameplate for a typed code
+//   wss://<shell>/signal/plate                         a legacy fxbot claiming a nameplate for a typed code
+//   wss://<shell>/signal/plate/<rid>?l=&i=&t=&s=       an fxbot, proving its keys
 //   wss://<shell>/signal/call/plate/<n>             a device typing that code
 //
 // Each fxbot has a Durable Object of its own, holding its socket under the WebSocket Hibernation API, so it sleeps
@@ -63,8 +64,8 @@ export default {
         return env.RELAY.get(env.RELAY.idFromName(a)).fetch(request);
       }
       if (kind === "call" && base32.test(a ?? "")) return env.RELAY.get(env.RELAY.idFromName(a)).fetch(request);
-      if (kind === "plate" && base32.test(a ?? "")) {
-        if (!(await provesKeys(a, url.searchParams))) return new Response("That listener doesn't hold this address's keys.", { status: 403 });
+      if (kind === "plate" && b === undefined && (a === undefined || base32.test(a))) {
+        if (a && !(await provesKeys(a, url.searchParams))) return new Response("That listener doesn't hold this address's keys.", { status: 403 });
         return env.PLATES.get(env.PLATES.idFromName("plates")).fetch(request);
       }
       if (kind === "call" && a === "plate" && /^\d{1,3}$/.test(b ?? "")) return env.PLATES.get(env.PLATES.idFromName("plates")).fetch(request);
@@ -214,13 +215,15 @@ export class Plates {
       const plates = this.state.getWebSockets("plate");
       const rid = parts[3];
       const source = request.headers.get("cf-connecting-ip") ?? "local";
-      if (plates.filter((ws) => this.state.getTags(ws).includes(`rid:${rid}`)).length >= 3) return new Response("This fxbot has three codes open already.", { status: 429 });
+      if (rid && plates.filter((ws) => this.state.getTags(ws).includes(`rid:${rid}`)).length >= 3) return new Response("This fxbot has three codes open already.", { status: 429 });
       if (plates.filter((ws) => this.state.getTags(ws).includes(`source:${source}`)).length >= 3) return new Response("This network has three codes open already.", { status: 429 });
       const taken = new Set(plates.flatMap((ws) => this.state.getTags(ws).filter((t) => t.startsWith("plate:")).map((t) => Number(t.slice(6)))));
       const free = Array.from({ length: 999 }, (_, i) => i + 1).filter((n) => !taken.has(n));
       if (!free.length) return new Response("Every code is in use. Try again in a few minutes.", { status: 503 });
       const n = free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length];
-      this.state.acceptWebSocket(server, ["plate", `plate:${n}`, `rid:${rid}`, `source:${source}`, `since:${now}`]);
+      const tags = ["plate", `plate:${n}`, `source:${source}`, `since:${now}`];
+      if (rid) tags.push(`rid:${rid}`);
+      this.state.acceptWebSocket(server, tags);
       server.send(JSON.stringify({ plate: n }));
     } else {
       const n = parts[4];

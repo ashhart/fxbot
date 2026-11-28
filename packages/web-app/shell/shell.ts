@@ -150,6 +150,7 @@ export class Link {
   // What fxbot tells every connected device: that a device was added, and that the list changed.
   onEvent = (m: any) => {
     if (m.event === "added") announce(`${this.p.name}: ${m.name ?? "A device"}${m.platform ? ` (${m.platform})` : ""} was paired${m.how === "passkey" ? " with a passkey" : ""}. If that wasn't you, remove it under Devices.`);
+    if ((m.event === "added" || m.event === "devices") && devicesState.rid === this.p.rid) void loadDevices(this);
     if (m.event === "relay" && typeof m.relay === "string" && m.relay !== this.p.relay) {
       this.p.relay = m.relay;
       void savePairing(this.p);
@@ -773,6 +774,7 @@ function devicesScreen(link: Link) {
     h("header", {}, h("button", { class: "back", onclick: () => history.back() }, "‹ Back"), h("h1", {}, link.p.name)),
     h("p", { class: "muted small" }, dot(link.status), " ", link.status === "connected" ? "Connected, peer to peer." : link.why || "Connecting…"),
     link.status === "failed" && h("p", { class: "note warn" }, "If the relay changed while this device was offline, choose Forget on this device below, then pair again with a new code."),
+    s.error && h("p", { class: "note warn" }, s.error),
     link.notice && noticePanel(link),
     h("h2", {}, "Devices"),
     s.list ? h("ul", { class: "list" }, s.list.map((d) => h("li", { class: "row" },

@@ -14,7 +14,7 @@ import { Mapper, check, checkEntry, cloudflareStun, forWerift, freePort, globalV
 // passes each device's requests to fxbot's own API (docs/_completed/phases/web-pairing.md).
 
 type Config = { on: boolean; relay: string; ice: IceEntry[]; ports: [number, number]; mapping: boolean };
-type Passkey = { id: string; spki: Buffer; alg: number; origin: string | null; added_by: string; added_at: Date; used_at: Date | null };
+type Passkey = { id: string; spki: Buffer; alg: number; added_by: string; added_at: Date; used_at: Date | null };
 type Device = { id: string; name: string; platform: string; key: Buffer; paired_at: Date; paired_by: string; how: string; last_seen: Date | null; last_seq: string };
 type Line = { ws: WebSocket; calls: Map<string, Call>; plate?: number; ticket?: Ticket };
 type Call = {
@@ -579,8 +579,8 @@ export default async function webPairing(fx: PluginApi) {
       p = JSON.parse(dec.decode(await hs.read(bytes)));
       const [key] = await fx.sql<Passkey[]>`select * from passkeys where id = ${String(p?.passkey?.id)}`;
       if (!key) throw new Error("No such passkey here: it was removed, or is for another fxbot.");
-      const checkedOrigin = await checkAssertion(p, hs.rs!, key, key.origin ?? undefined, nonces);
-      await fx.sql`update passkeys set used_at = now(), origin = ${checkedOrigin} where id = ${key.id}`;
+      await checkAssertion(p, hs.rs!, key, wire.shellOf(config.relay), nonces);
+      await fx.sql`update passkeys set used_at = now() where id = ${key.id}`;
     } catch (error) {
       // Not a wrong code: the lockout is for codes, which can be guessed.
       fx.log(`A passkey was refused: ${error instanceof Error ? error.message : error}`);
@@ -615,8 +615,8 @@ export default async function webPairing(fx: PluginApi) {
       const pending = challenges.get(from);
       challenges.delete(from);
       if (!pending || Date.now() - pending.at > 5 * 60_000) throw new Error("That took too long. Try again.");
-      const origin = await checkNew(m, pending.challenge);
-      await fx.sql`insert into passkeys (id, spki, alg, origin, added_by) values (${String(m.id)}, ${Buffer.from(fromB64u(m.spki))}, ${Number(m.alg)}, ${origin}, ${me.name}) on conflict (id) do nothing`;
+      await checkNew(m, pending.challenge, wire.shellOf(config.relay));
+      await fx.sql`insert into passkeys (id, spki, alg, added_by) values (${String(m.id)}, ${Buffer.from(fromB64u(m.spki))}, ${Number(m.alg)}, ${me.name}) on conflict (id) do nothing`;
       passkeyCount = (await passkeys()).length;
       fx.log(`${me.name} added a passkey.`);
       return true;
