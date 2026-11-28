@@ -245,9 +245,6 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
     get speaking() {
       return waiting.length > 0 || said.size > 0;
     },
-    get muted() {
-      return muted;
-    },
     // A listener that ends the owner's turns itself: the call holds nothing more.
     get ends() {
       return ear.way === "stream" && ear.turns;

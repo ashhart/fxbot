@@ -69,12 +69,12 @@ A room is drawn by chat-rooms' own page, close to a bot's chat but its own copy,
   - Pills are redrawn without their plugin's icon.
   - Everything loads at once, with no paging.
   - A message sent while a bot is answering replaces the queue rather than reaching the running turn.
-- **A room call's "bye"** didn't hang up, for three reasons, all in the plugins. Since 0.12.0's release review, the note has the goodbye line and the call ends after that bot's reply, and the idle goodbye waits while the room works (phone-v2's build notes); the third remains:
+- **A room call's "bye"** didn't hang up, for three reasons, all in the plugins. Since 0.12.0's release review, the note has the goodbye line and the call ends after that bot's reply (phone-v2's build notes), and since Phone 0.2.1 quiet never ends a call; the third remains:
   1. **The room call's note** (`plugins/phone/fxbot/call.ts`, `roomCallNote`) has no goodbye line, where a one-bot call's says "When they're done, say goodbye and use phone_hang_up".
   2. **The call can't see turns:** `phone_hang_up` hangs up once the turn that called it ends, which phone sees in the bot's session stream (`read()`). A room call follows the room's events instead, which carry no turns, so it waits for the 60-second fallback.
   3. **Phone may be off** for a member, which then gets no call note and can't hang up: `talk()` checks only a one-bot call's bot (`plugins/phone/fxbot/server.ts`).
 - **A room call against a one-bot call:**
-  - **No tools in sight,** for the same reason as the goodbye: no "Let me check." before a tool and no "Still working on it.". The idle goodbye can hang up while a bot works.
+  - **No tools in sight,** for the same reason as the goodbye: no "Let me check." before a tool and no "Still working on it.".
   - **Answers aren't held** while the owner is still talking (`!o.room`, `call.ts`).
   - **The call's chat beside** is phone's plain text copy of the call room.
   - **No phone line.** Built since, with phone-v2's part 2 on 2026-11-27: one call path serves both, so a room's phone has **Call me**, through the default carrier.
@@ -194,7 +194,6 @@ A room is drawn by chat-rooms' own page, close to a bot's chat but its own copy,
   - **Hang-up:** `phone_hang_up` hangs up once that turn's words have played.
   - **"Let me check."** on a tool started before a word.
   - **"Still working on it."** while a tool runs.
-  - **The idle goodbye** waits while a turn runs.
 - **Answers are held** while the owner is mid-words, as on a one-bot call.
 - **Checks when a call starts:** a room call checks that phone is on for each of the room's bots, and says which isn't.
 - **The call's chat beside** is the call room itself, as a room beside its room. Phone's own copy goes.
@@ -260,7 +259,7 @@ A room is drawn by chat-rooms' own page, close to a bot's chat but its own copy,
 - [ ] **A room's call,** on the check fxbot with the fake voices and the mock model:
   - [ ] "Okay, bye": the lead's goodbye plays, then the call ends, well within the 60 s fallback.
   - [ ] "Let me check." before a tool, and "Still working on it." during one.
-  - [ ] No answer over the owner mid-words, and no idle goodbye while a turn runs.
+  - [ ] No answer over the owner mid-words.
   - [ ] A bot phone is off for: the call says so.
   - [ ] The call room opens beside the room.
   - [ ] The summary asked again once.

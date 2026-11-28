@@ -69,7 +69,7 @@ The bar above the message box shows the call: ringing, how long, whether the bot
 - **Mute** for as long as you like. The bot hears nothing until you unmute, and the call stays on.
 - **Say "stop"** to stop the work the call started. "Wait" or "hold on" only stops it talking.
 - **Anything that needs your OK** waits on your screen. Answer it when you can look.
-- **The call ends** when you hang up or press **End**, or say goodbye and the bot hangs up. It hangs up only after your goodbye. A call ends too after a minute with nothing said by either of you, counted from when you unmute if you'd muted, and at `minutes`, 30 by default. A call in the app ends when you put the app in the background, since a phone takes the microphone from it then.
+- **The call ends** when you hang up or press **End**, or say goodbye and the bot hangs up. It hangs up only after your goodbye, never because things went quiet. A call also ends at `minutes`, 30 by default, with a word a minute before. A call in the app ends when you put the app in the background, since a phone takes the microphone from it then.
 
 ## After the call
 
