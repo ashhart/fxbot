@@ -334,7 +334,7 @@ cat >"$monitor" <<EOF
 set -euo pipefail
 ip monitor address route link | while read -r _; do
   sleep 1
-  systemctl restart --no-block "$unit"
+  systemctl reload --no-block "$unit"
 done
 EOF
 cat >"/etc/systemd/system/$unit" <<EOF
@@ -347,6 +347,7 @@ Wants=network-pre.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/bash $refresh
+ExecReload=/bin/bash $refresh
 ExecStop=/usr/sbin/nft delete table inet $table
 
 [Install]
@@ -369,7 +370,7 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable "$unit" "$watch" >/dev/null 2>&1
-systemctl restart "$unit"
+systemctl reload-or-restart "$unit"
 systemctl restart "$watch"
 
 # Who reaches the socket: the app's container through compose.computer.yaml, which the fxbot command adds, or a
