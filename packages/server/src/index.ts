@@ -132,15 +132,11 @@ async function body<T>(req: IncomingMessage, limit = 1 << 20): Promise<T> {
   if (Number(req.headers["content-length"]) > limit) fail(413, over);
   const chunks: Buffer[] = [];
   let size = 0;
-  let oversized = false;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > limit) {
-      oversized = true;
-      chunks.length = 0;
-    } else if (!oversized) chunks.push(chunk);
+    if (size > limit) fail(413, over);
+    chunks.push(chunk);
   }
-  if (oversized) fail(413, over);
   let value: unknown;
   try {
     value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -179,15 +175,13 @@ async function pluginRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
   const headers = Object.entries(req.headers).flatMap(([key, value]) => (value === undefined ? [] : [value].flat().map((one) => [key, one] as [string, string])));
   const chunks = req.iterator({ destroyOnReturn: false });
   let size = 0;
-  let oversized = false;
   const input = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const { done, value } = await chunks.next();
       if (done) return controller.close();
       size += value.length;
       if (size > limit) {
-        oversized = true;
-        return controller.error(new Error("body is over 12 MiB"));
+        return controller.error(Object.assign(new Error("body is over 12 MiB"), { status: 413 }));
       }
       controller.enqueue(value);
     },
@@ -202,13 +196,12 @@ async function pluginRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
     ...(method === "GET" || method === "HEAD" ? {} : { body: input as unknown as BodyInit, duplex: "half" }),
   } as RequestInit);
   const response = await fxbot.plugins.handle(name, request, url.pathname.split("/").slice(4).join("/"));
-  while (true) {
+  while (size <= limit) {
     const { done, value } = await chunks.next();
     if (done) break;
     size += value.length;
-    if (size > limit) oversized = true;
   }
-  if (oversized) fail(413, "body is over 12 MiB");
+  if (size > limit) fail(413, "body is over 12 MiB");
   // A plugin's JSON goes as the app's does, unless the plugin encoded it itself.
   if (/^application\/json\b/i.test(response.headers.get("content-type") ?? "") && !response.headers.has("content-encoding") && response.body && method !== "HEAD")
     return sendJson(req, res, response.status, Buffer.from(await response.arrayBuffer()), Object.fromEntries(response.headers));
@@ -445,6 +438,8 @@ const server = createServer(async (req, res) => {
     // fault of fxbot's, and nobody is left to answer.
     if (req.destroyed && (error as { code?: string }).code === "ECONNRESET") return;
     if (status === 500) console.error(error);
+    // An oversized body is not drained. End the error response and close the connection instead of waiting for its EOF.
+    if (status === 413) res.shouldKeepAlive = false;
     if (!res.headersSent) json(res, status, { error: error instanceof Error ? error.message : String(error) });
     else res.destroy();
   }
