@@ -52,6 +52,8 @@ export type Line = {
   hangUp(now?: boolean): Promise<void>;
   /** Whether something is playing or waiting to. */
   readonly speaking: boolean;
+  /** The owner muted the call: they're there, only quiet. */
+  readonly muted?: boolean;
   /** A listener that ends the owner's turns itself: the call holds nothing more. */
   readonly ends?: boolean;
 };

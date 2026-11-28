@@ -12,24 +12,29 @@ import { json, pcmOf, toBase64, type Adapter, type Added, type ListenOptions, ty
 const origin = (p: Added) => new URL(p.baseUrl ?? "https://api.elevenlabs.io/v1").origin;
 const socketOrigin = (p: Added) => origin(p).replace(/^http/, "ws");
 
+// Scribe's errors, each sent before it closes the session (its realtime event reference, read 2026-11-28).
+const scribeErrors = new Set(["error", "auth_error", "quota_exceeded", "commit_throttled", "unaccepted_terms", "rate_limited", "queue_overflow", "resource_exhausted", "session_time_limit_exceeded", "input_error", "invalid_request", "chunk_size_exceeded", "insufficient_audio_activity", "transcriber_error"]);
+
 async function listen(fx: PluginApi, p: Added, o: ListenOptions) {
   const secs = Math.min(5, Math.max(0.3, o.pause / 1000)).toFixed(1);
   const query = `model_id=${encodeURIComponent(o.model || "scribe_v2_realtime")}&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=${secs}`;
   const ws = await fx.providers.socket(p.id, `${socketOrigin(p)}/v1/speech-to-text/realtime?${query}`);
+  // A close phone didn't ask for, even a clean one, is said, so the call opens its listener again rather than go deaf.
+  let closing = false;
   ws.addEventListener("message", (m: MessageEvent) => {
     if (typeof m.data !== "string") return;
     const msg = JSON.parse(m.data);
     const text = String(msg.text ?? "").trim();
     if (msg.message_type === "partial_transcript" && text) o.heard({ type: "partial", text });
     else if (msg.message_type === "committed_transcript" && text) o.heard({ type: "final", text });
-    else if (typeof msg.error === "string") o.failed(`Scribe: ${msg.error}`);
+    else if (typeof msg.error === "string" || scribeErrors.has(msg.message_type)) o.failed(`Scribe: ${msg.error ?? msg.message ?? msg.message_type}`);
   });
-  ws.addEventListener("close", (e: CloseEvent) => e.code !== 1000 && e.code !== 1005 && o.failed(`Scribe closed (${e.code}${e.reason ? `: ${e.reason}` : ""}).`));
+  ws.addEventListener("close", (e: CloseEvent) => !closing && o.failed(`Scribe closed (${e.code}${e.reason ? `: ${e.reason}` : ""}).`));
   return {
     write(pcm: Int16Array) {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: toBase64(pcm), commit: false, sample_rate: 16000 }));
     },
-    close: () => ws.close(),
+    close: () => ((closing = true), ws.close()),
   };
 }
 

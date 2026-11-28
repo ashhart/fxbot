@@ -66,9 +66,10 @@ The bar above the message box shows the call: ringing, how long, whether the bot
 - **It answers quickly,** in a sentence or two, with nothing it can't say aloud: a link is "a link in the chat," and a code block is "There's more in the chat." A call's turns think at phone's `callThinking` level, `low` unless you change it.
 - **It talks first, then works.** Before it uses a tool, it says what it's doing in its own words, such as "Oh, let me check that." If it starts one without a word, the call says "Let me check." at once, and if it says nothing for 3 seconds after you, "One moment." Anything that takes more than a moment, such as work on its computer, a herdr agent's task, or some digging, it hands to a subagent, and keeps talking with you about anything. A subagent works at the bot's own thinking level. What it reports is said at your next pause, never over you. Ask how it's going, and the bot checks. A report that comes after the call goes to the bot's chat.
 - **What you say and what it answers** are in the call's own chat, as text, not in the bot's chat. Each tool it runs shows there too. Open it from the bar while you talk, or from the pill after.
+- **Mute** for as long as you like. The bot hears nothing until you unmute, and the call stays on.
 - **Say "stop"** to stop the work the call started. "Wait" or "hold on" only stops it talking.
 - **Anything that needs your OK** waits on your screen. Answer it when you can look.
-- **The call ends** when you hang up or press **End**, or say goodbye and the bot hangs up. It hangs up only after your goodbye. A call ends too after a minute with nothing said, and at `minutes`, 30 by default. A call in the app ends when you put the app in the background, since a phone takes the microphone from it then.
+- **The call ends** when you hang up or press **End**, or say goodbye and the bot hangs up. It hangs up only after your goodbye. A call ends too after a minute with nothing said by either of you, counted from when you unmute if you'd muted, and at `minutes`, 30 by default. A call in the app ends when you put the app in the background, since a phone takes the microphone from it then.
 
 ## After the call
 

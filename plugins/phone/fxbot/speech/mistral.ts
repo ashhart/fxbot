@@ -41,12 +41,15 @@ async function listen(fx: PluginApi, p: Added, o: ListenOptions) {
     else if (msg.type === "turn.end") closing = setTimeout(finish, delay);
     else if (msg.type === "error") o.failed(`Voxtral: ${msg.error?.message ?? "an error"}`);
   });
-  ws.addEventListener("close", (e: CloseEvent) => e.code !== 1000 && e.code !== 1005 && o.failed(`Voxtral closed (${e.code}).`));
+  // A close phone didn't ask for, even a clean one, is said, so the call opens its listener again rather than go deaf.
+  let ended = false;
+  ws.addEventListener("close", (e: CloseEvent) => !ended && o.failed(`Voxtral closed (${e.code}).`));
   return {
     write(pcm: Int16Array) {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "input_audio.append", audio: toBase64(pcm) }));
     },
     close() {
+      ended = true;
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "input_audio.end" }));
       clearTimeout(closing);
       ws.close();

@@ -18,6 +18,7 @@ export type ListenOptions = {
   pause: number;
   hints: string[];
   heard(h: Heard): void;
+  /** It stopped, even cleanly, or can't go on: a call opens another, up to 3 times, then ends with why. */
   failed(why: string): void;
 };
 /** A reply's voice, kept open while the bot speaks: each sentence's audio, then its mark once its audio is all out. */

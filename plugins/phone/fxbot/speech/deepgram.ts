@@ -32,7 +32,9 @@ async function listen(fx: PluginApi, p: Added, o: ListenOptions) {
     else if (["StartOfTurn", "Update", "EagerEndOfTurn", "TurnResumed"].includes(event) && text) o.heard({ type: "partial", text });
     else if (event === "Error" || msg.type === "Error") o.failed(String(msg.description ?? msg.message ?? "Flux answered with an error."));
   });
-  ws.addEventListener("close", (e: CloseEvent) => e.code !== 1000 && e.code !== 1005 && o.failed(`Flux closed (${e.code}${e.reason ? `: ${e.reason}` : ""}).`));
+  // A close phone didn't ask for, even a clean one, is said, so the call opens its listener again rather than go deaf.
+  let closing = false;
+  ws.addEventListener("close", (e: CloseEvent) => !closing && o.failed(`Flux closed (${e.code}${e.reason ? `: ${e.reason}` : ""}).`));
   return {
     write(pcm: Int16Array) {
       held.push(pcm);
@@ -46,6 +48,7 @@ async function listen(fx: PluginApi, p: Added, o: ListenOptions) {
       count = 0;
     },
     close() {
+      closing = true;
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "CloseStream" }));
       ws.close();
     },
