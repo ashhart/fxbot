@@ -4,7 +4,7 @@ Each release of fxbot, newest first. A release that adds migrations, bumps libfx
 
 ## Unreleased
 
-**Before upgrading.** Migrations `0021_plugin_senders` and `0022_library_upload_tags` add each plugin sender's identity for turn cancellation and make saving upload tags concurrent-safe. Every chat carries on as it is, but a plugin can cancel only turns it started after this upgrade. Then update Herdr and Web pairing from **Plugins**: Herdr migration `0004_watch_admission` makes watching an agent one transaction, and Web pairing migration `0002_passkey_origins` stores the origin for each passkey.
+**Before upgrading.** Migrations `0021_plugin_senders` and `0022_library_upload_tags` add each plugin sender's identity for turn cancellation and restore library upload tags from files sent in earlier messages, so those files stay available to their other chats. Every chat carries on as it is, but a plugin can cancel only turns it started after this upgrade. Then update from **Plugins**: Chat rooms to 0.6.1, Computer to 0.6.1, Dreams to 0.2.1, Herdr to 0.3.2, Messages to 0.3.1, Pages to 0.4.1, Permissions to 0.1.4, Phone to 0.2.1, Routines to 0.2.1, Subagents to 0.3.1, and Web pairing to 0.1.3. Herdr migration `0004_watch_admission` ends duplicate working watches and keeps one working watch per agent.
 
 ## 0.12.0 (2026-11-27)
 
