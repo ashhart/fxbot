@@ -21,6 +21,11 @@ export type Input = { audio(pcm: Int16Array): void; played(mark: number): void; 
 const frameMs = 20;
 // A breath between two voices, as one bot hands on to the next.
 const breath = new Int16Array(rate * 0.3);
+// What a streaming listener hears each 100 ms while the owner is muted. A provider closes a session that gets no audio,
+// as ElevenLabs' Scribe does ("insufficient_audio_activity"), and the owner then went unheard after Unmute.
+const hush = new Int16Array(rate * 0.1);
+// How many times a call opens its listener again after it stops, as a provider ending its session, before the call ends.
+const reopens = 3;
 
 // Speech against a noise floor that follows the room: a frame well over the floor is voice, and a stretch ends after
 // 700 ms below it. The floor rises slowly and falls at once, so steady noise isn't speech.
@@ -58,6 +63,8 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
   let current = "";
   const speakers = new Map<string, Promise<Speaking>>();
   let listener: Listener | null = null;
+  let hushing: ReturnType<typeof setInterval> | undefined;
+  let opened = 0;
   const sense = detector();
   let batch: Int16Array[] = [];
   let before: Int16Array[] = [];
@@ -116,6 +123,28 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
     if (!self.speaking) for (const resolve of done) resolve();
   }
 
+  // The streaming listener. One that stops mid-call opens again, and the log says why; past `reopens` times, or when it
+  // won't open, the call ends with why, rather than go on with nobody listening.
+  async function listen(e: Extract<Ear, { way: "stream" }>): Promise<Listener> {
+    let mine: Listener | null = null;
+    let stopped = false;
+    const got = await e.open(heard, (reason) => {
+      if (stopped || over) return;
+      stopped = true;
+      if (!mine) return failed(`Listening stopped: ${reason}`);
+      mine.close();
+      if (listener === mine) listener = null;
+      if (++opened > reopens) return failed(`Listening stopped: ${reason}`);
+      o.log(`Listening stopped (${reason}), so it's opening again.`);
+      listen(e).then(
+        (l) => (over ? l.close() : (listener = l)),
+        (error) => failed(`Listening didn't start again: ${error instanceof Error ? error.message : error}`),
+      );
+    });
+    mine = got;
+    return got;
+  }
+
   function heard(h: Heard) {
     if (over || muted) return;
     if (h.type === "partial") events.hearing?.(h.text);
@@ -162,6 +191,8 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
     heard: (h) => ear.way === "device" && heard(h),
     muted(on) {
       muted = on;
+      clearInterval(hushing);
+      hushing = on && ear.way === "stream" ? setInterval(() => !over && listener?.write(hush), 100) : undefined;
     },
   };
 
@@ -173,9 +204,9 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
       // its quota used, ends the call with why, rather than leave it silent.
       if (ear.way === "stream" && !call.quiet) {
         try {
-          const opened = await ear.open(heard, (why) => failed(`Listening stopped: ${why}`));
-          if (over) return (opened.close(), { outcome: "failed" as Outcome, error: why || "The call ended before it began." });
-          listener = opened;
+          const first = await listen(ear);
+          if (over) return (first.close(), { outcome: "failed" as Outcome, error: why || "The call ended before it began." });
+          listener = first;
         } catch (error) {
           const reason = `Listening didn't start: ${error instanceof Error ? error.message : error}`;
           failed(reason);
@@ -207,6 +238,7 @@ export function voiceLine(o: { transport: Transport; ear: Ear; mouth: Mouth; voi
       if (over) return;
       if (!now && self.speaking) await new Promise<void>((resolve) => (done.add(resolve), setTimeout(resolve, 30_000)));
       over = true;
+      clearInterval(hushing);
       listener?.close();
       for (const s of speakers.values()) void s.then((sp) => sp.close(), () => {});
       transport.send({ ended: why || "hung up" });

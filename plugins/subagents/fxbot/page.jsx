@@ -18,6 +18,7 @@ const minutes = (from, to = Date.now()) => {
   return m < 1 ? "<1 min" : `${m} min`;
 };
 const word = { working: "Working", done: "Done", failed: "Failed", stopped: "Stopped" };
+const startedIn = { call: "From your call", room: "From a room" };
 const stop = (s) => call(`runs/${s.id}/stop`, "POST").then(changed, (e) => alert(e.message));
 
 // Reads a path now, and again every `busy` ms while it says one works, or every `idle` ms otherwise.
@@ -51,7 +52,7 @@ const Name = ({ s }) => (
 function Row({ s }) {
   const { Button } = ui;
   const calls = s.calls ? `${s.calls} ${s.calls === 1 ? "call" : "calls"}` : "";
-  const detail = s.state === "working" ? [s.tool, calls].filter(Boolean).join(" · ") : s.state === "done" ? "" : s.ended;
+  const detail = s.state === "working" ? [startedIn[s.from], s.tool, calls].filter(Boolean).join(" · ") : s.state === "done" ? "" : s.ended;
   return (
     <li className="subagents-row" data-state={s.state}>
       <button type="button" className="subagents-open" onClick={() => go(screenOf(s))} title={`Open ${s.name}: ${s.title}`}>
@@ -102,6 +103,23 @@ function Panel({ bot }) {
           {folded} earlier
         </button>
       )}
+    </section>
+  );
+}
+
+// Above the bot's message box while any of its subagents work, from its chat, a call, or a room, as in the panel. On a
+// phone the panel is a sheet, closed, and after a call nothing showed that work the call started was still going.
+function Working({ bot }) {
+  const answer = usePoll(`bots/${bot.id}`, (a) => a.subagents.some((s) => s.state === "working"));
+  const working = (answer?.subagents ?? []).filter((s) => s.state === "working");
+  if (!working.length) return null;
+  return (
+    <section aria-label={`${bot.name}'s subagents at work`} className="subagents-working">
+      <ul className="subagents-list">
+        {working.map((s) => (
+          <Row key={s.id} s={s} />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -264,6 +282,7 @@ function Started({ call: started }) {
 
 export default function setup(app) {
   app.botPanel(Panel);
+  app.chat(Working);
   app.route("/:bot/:id", Thread);
   app.toolView("start", Started, { open: true });
 }

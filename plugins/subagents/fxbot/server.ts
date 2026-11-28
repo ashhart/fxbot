@@ -443,6 +443,8 @@ export default async function setup(fx: PluginApi) {
     endedAt: r.ended_at,
     calls: going.get(r.id)?.calls ?? r.calls,
     tool: going.get(r.id)?.tool ?? null,
+    // Where it was started, for the page to say: the bot's chat, a call, or a room.
+    from: r.call_session ? "call" : r.room_session ? "room" : "chat",
   });
   fx.route("GET", "/bots/:bot", async (_request, { bot }) => json({ on: fx.bots.on(bot), subagents: (await recent(bot)).map(view) }));
   fx.route("GET", "/runs/:id", async (_request, { id }) => {

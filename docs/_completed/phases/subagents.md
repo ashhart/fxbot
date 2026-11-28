@@ -590,3 +590,8 @@ What changed, the same day:
 - [x] A message to one that ended is refused, `subagents_tell` from the bot's chat is refused, and a sixth tell is refused.
 - [x] A long title ends in an ellipsis in the panel, which fits its column with **Stop** in view, in light and dark, at 1280 and 390 pixels, with names in colors of their own.
 - [x] The earlier checks of starting one, the report, and the limits pass again with the core change.
+
+**Subagents 0.3.1, after 0.12.0 (2026-11-28).** The owner, after an in-app call from their iPhone: "after call finished subagent from call kept going. Thats fine but its not transparent stuff is still running from the call." On a phone the panel is a sheet, closed, and the call's bar, which named who was working, went with the call. So while any of a bot's subagents work, the panel's rows show above its message box too, through the app's `chat` place, with where each was started: `GET /bots/:bot` gives `from`, `chat`, `call`, or `room`, and a row says **From your call** or **From a room** before its tool and calls, in the panel as well.
+
+- [x] Dev's list gives `from: "call"` for the call's subagent.
+- [x] In dev's app, with writes blocked and the list answered with one working subagent from a call and one from the chat: both rows above the message box, the call's saying "From your call · web_fetch · 14 calls", in light and dark at 390 pixels and in light at 1280, with no console errors.

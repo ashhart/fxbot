@@ -558,17 +558,13 @@ export function conversation(fx: PluginApi, o: Options): Conversation {
       const result = await line.place(call);
       if (result.outcome !== "answered" || over) return result;
       const ms = o.minutes * 60_000;
-      // While a tool works with nothing said, a word every 20 seconds. With nothing said by either for a minute, and
-      // nothing running, goodbye.
+      // While a tool works with nothing said, a word every 20 seconds. Quiet never ends a call: only the owner's goodbye
+      // or End does, or `minutes`. The owner, after a call said "I'll let you go" a minute into their silence (2026-11-28):
+      // "it should not hang up itself, thats jarring and unexpected."
       timers.push(
         setInterval(() => {
-          const now = Date.now();
           if (line.speaking || over || talking()) return;
-          if ((tools.size || roomBusy) && now - saidAt > 20_000) return say("Still working on it.");
-          if (!running.size && !roomBusy && now - Math.max(saidAt, heardAt) > 60_000) {
-            say("I'll let you go. Bye for now.");
-            void line.hangUp();
-          }
+          if ((tools.size || roomBusy) && Date.now() - saidAt > 20_000) say("Still working on it.");
         }, 1000),
         setTimeout(() => say("We have about a minute left on this call."), Math.max(0, ms - 60_000)),
         setTimeout(() => void line.hangUp(true), ms),

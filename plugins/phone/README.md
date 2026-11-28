@@ -56,7 +56,7 @@ Requests go through `fx.providers`, so keys stay with fxbot. With nothing picked
 - **While it thinks,** the bot's own words come first. If it starts a tool before a word since yours, the call says "Let me check." (or "One sec, let me look.", or "Let me take a look.") at once. If nothing was said 3 seconds after your words went, you hear "One moment." once, and "Still working on it." every 20 seconds while a tool runs.
 - **Talking over it** stops it, after the greeting, which plays to the end, and the bot learns where you cut in. Its work goes on. Its own voice coming back, as from a speakerphone or a watch, isn't taken as yours: words that are mostly what it was saying as they began, or had said up to 1.5 seconds before, aren't sent, and the log says so. A word heard one letter off, or with two letters swapped, as "quite" for "quiet", counts as what it said. The log names each cut: what cut the bot off, and what it was saying.
 - **"Stop"** stops the work the call started, and isn't sent to the bot. "Wait" and "hold on" only stop it talking.
-- **The call ends** when you hang up or press **End**, when the bot hangs up after your goodbye, after a minute with nothing said, or at `minutes`. The log says how each call on your phone ended.
+- **The call ends** when you hang up or press **End**, when the bot hangs up after your goodbye, or at `minutes`. Quiet never ends it. The log says how each call on your phone ended.
 - **Anything that needs your OK** waits on your screen, as Permissions shows it.
 
 ## What each bot gets
