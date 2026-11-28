@@ -6,6 +6,7 @@ Each release of fxbot, newest first. A release that adds migrations, bumps libfx
 
 - **Unmute and you're heard again.** A call that listens with ElevenLabs stopped hearing you for good after more than 15 seconds on **Mute**: ElevenLabs closes a session that gets no audio, and phone missed that it had. Phone sends it silence while you're muted now. A listener that stops mid-call for any reason opens again, up to 3 times a call, and the log says why. Update Phone to 0.2.1.
 - **A muted call doesn't say goodbye.** A call ends after a minute with nothing said by either of you. While you're muted, you're there, only quiet, so the minute starts again when you unmute. On 2026-11-28 a call said "I'll let you go" to an owner who'd muted to watch a subagent the call started.
+- **Subagents at work show above the message box.** While any of a bot's subagents work, they're listed above its message box, as in its panel, with where each was started, such as **From your call**, the tool it's in, and **Stop**. On a phone, the panel is closed, and after a call nothing showed that work the call started was still going. Update Subagents to 0.3.1.
 
 ## 0.12.0 (2026-11-27)
 

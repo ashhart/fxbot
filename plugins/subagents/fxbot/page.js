@@ -1,7 +1,7 @@
 let react = require("react");
 let _fxbot_app = require("@fxbot/app");
 let react_jsx_runtime = require("react/jsx-runtime");
-// fxbot/page.jsx
+// ../../../../../tmp/claude-0/-root-github-fxbot/3274ee40-10eb-4a21-bf36-a21129e8a8fc/scratchpad/fix13/subagents/page.jsx
 async function call(path, method = "GET") {
 	const res = await (0, _fxbot_app.api)(path, { method });
 	const answer = await res.json().catch(() => ({}));
@@ -19,6 +19,10 @@ const word = {
 	done: "Done",
 	failed: "Failed",
 	stopped: "Stopped"
+};
+const startedIn = {
+	call: "From your call",
+	room: "From a room"
 };
 const stop = (s) => call(`runs/${s.id}/stop`, "POST").then(changed, (e) => alert(e.message));
 function usePoll(path, working, { busy = 5e3, idle = 3e4 } = {}) {
@@ -45,7 +49,11 @@ const Name = ({ s }) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
 function Row({ s }) {
 	const { Button } = _fxbot_app.ui;
 	const calls = s.calls ? `${s.calls} ${s.calls === 1 ? "call" : "calls"}` : "";
-	const detail = s.state === "working" ? [s.tool, calls].filter(Boolean).join(" · ") : s.state === "done" ? "" : s.ended;
+	const detail = s.state === "working" ? [
+		startedIn[s.from],
+		s.tool,
+		calls
+	].filter(Boolean).join(" · ") : s.state === "done" ? "" : s.ended;
 	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("li", {
 		className: "subagents-row",
 		"data-state": s.state,
@@ -116,6 +124,18 @@ function Panel({ bot }) {
 				children: [folded, " earlier"]
 			})
 		]
+	});
+}
+function Working({ bot }) {
+	const working = (usePoll(`bots/${bot.id}`, (a) => a.subagents.some((s) => s.state === "working"))?.subagents ?? []).filter((s) => s.state === "working");
+	if (!working.length) return null;
+	return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("section", {
+		"aria-label": `${bot.name}'s subagents at work`,
+		className: "subagents-working",
+		children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("ul", {
+			className: "subagents-list",
+			children: working.map((s) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)(Row, { s }, s.id))
+		})
 	});
 }
 function useThread(id, started) {
@@ -340,6 +360,7 @@ function Started({ call: started }) {
 }
 function setup(app) {
 	app.botPanel(Panel);
+	app.chat(Working);
 	app.route("/:bot/:id", Thread);
 	app.toolView("start", Started, { open: true });
 }

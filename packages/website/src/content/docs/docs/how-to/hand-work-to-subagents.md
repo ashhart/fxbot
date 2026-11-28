@@ -26,6 +26,8 @@ The bot answers, or changes a subagent's task, by messaging it by name: the mess
 
 The bot's panel, on the right of its chat, lists its subagents under **Subagents**, each with its name in a color of its own and what it's working on: the ones working, with the tool each is in and how many calls it has made, and those that ended in the last day. Past the three newest that ended, the rest fold under **N earlier**. On a phone, the panel opens from the button at the top right of the chat.
 
+While any work, the same rows show above the message box too, wherever they were started: one a call started says **From your call**, and one from a room **From a room**. A subagent from a call goes on after you hang up, and reports to the chat.
+
 Click one to open its thread: its task, each step it takes, and what it found, as it works. When it ends, the thread says how long it took, its calls and tokens, and that it reported to the bot. The back button returns to the chat.
 
 In the chat, the bot's call that started one shows as a card, such as **Started Curie**, with how it's going and **Open**.

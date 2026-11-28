@@ -7,7 +7,7 @@ A plugin for [fxbot](https://fxbot.sh): a bot hands work to subagents, helpers t
 - **With the plugin on, a bot hands work that takes a lot of digging to subagents** by itself, and tells you it'll come back with the results. `handOff` turns that off.
 - **A subagent and the bot's chat talk while it works.** It tells the chat what can't wait, a question or a finding, and the bot answers it, or changes its task, by name.
 - **Their reports come back together.** Once every subagent one turn started has ended, one message from **Subagents** reaches the bot's chat with all their reports. It joins the bot's turn if one is running, or starts its next one, and the bot tells you what matters.
-- **You watch them work.** The bot's panel, on the right of its chat, lists its subagents, working and recent, with the tool each is in and its calls. A click opens one's thread: its task, each step, and how it ended, live. **Stop** ends one.
+- **You watch them work.** The bot's panel, on the right of its chat, lists its subagents, working and recent, with the tool each is in and its calls. While any work, they show above the message box too, with where each was started, such as **From your call**. A click opens one's thread: its task, each step, and how it ended, live. **Stop** ends one.
 - **Its skill, `subagents`, says when to hand work off and when not,** how to split it and write a task a subagent can do alone, with an example, and what to do while they work and when they report.
 - **On the computer, they work together,** with the [computer](https://fxbot.sh/docs/how-to/give-bots-a-computer/) 0.4.0 or newer: each has its name and arrow on the computer's screen, such as "Ann · Curie", its own browser tab, and turns at the desktop and the terminal.
 
